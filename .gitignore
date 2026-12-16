@@ -1,0 +1,4 @@
+# 元の Excel と、書き出した学習記録は含めない
+*.xlsx
+kakomon-tracker-*.json
+node_modules/
