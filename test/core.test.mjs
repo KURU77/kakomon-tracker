@@ -47,7 +47,7 @@ test('済み・理解済みは除かれ、終わったテーマの Point も数�
   assert.equal(C.estimate(C.collect(s, all, { themes: [k], scope: 'all', round: 1, skip: true }), { q: 5, point: 15 }).total, 0);
 });
 
-test('3周目 = 2周目で間違えた問題', () => {
+test('3周目 = 2周目で解けなかった（△）問題', () => {
   const s = C.emptyState();
   const k = all[1].key;
   s.recs[`${k}/n1`] = attempt(2, 'x');

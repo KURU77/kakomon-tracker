@@ -224,7 +224,7 @@
     <h1>${esc(b.title)}</h1><p class="sub">${esc([b.publisher, b.edition].filter(Boolean).join('　'))}</p>
     <div class="tabs" role="group" aria-label="科目">${b.subjects.map((s, i) => `<button type="button" id="sub-${i}" data-act="subject" data-b="${esc(b.id)}" data-s="${esc(s.name)}" aria-pressed="${s === subject}">${esc(s.name)}</button>`).join('')}</div>
     <div class="summary">${p.rounds.slice(0, 3).map((n, i) => meter(n, p.total, `${i + 1}周目`)).join('')}${meter(p.mastered, p.total, '理解済み')}</div>
-    <p class="legend"><span><b class="q-d">◆</b> ダイヤ</span><span><b class="star on">★</b> 自分で指定</span><span>1〜6の枠を押すと、その周の日付と ○× を記録</span></p>
+    <p class="legend"><span><b class="q-d">◆</b> ダイヤ</span><span><b class="star on">★</b> 自分で指定</span><span>1〜6の枠を押すと、その周の日付と ○（解けた）・△（解けなかった）を記録</span></p>
     ${themes.map(themeBlock).join('')}`;
   }
 
@@ -269,8 +269,8 @@
     const k = esc(q.key);
     const label = `${esc(q.label)}${q.type === 'd' ? ' <b class="q-d">◆</b>' : ''}`;
     const slots = r.a.map((x, i) => {
-      const said = x ? `${x.d} ${{ o: '正解', x: '不正解', '': '記号なし' }[x.r]}` : '未記録';
-      return `<button type="button" id="s${i}-${k}" class="slot ${x ? `fill ${x.r}` : ''}" data-act="slot" data-q="${k}" data-r="${i + 1}" aria-label="${esc(q.label)} ${i + 1}周目 ${said}"${x ? ` title="${x.d}"` : ''}>${x ? `<b>${{ o: '○', x: '×', '': '済' }[x.r]}</b><small>${md(x.d)}</small>` : i + 1}</button>`;
+      const said = x ? `${x.d} ${{ o: '解けた', x: '解けなかった', '': '結果なし' }[x.r]}` : '未記録';
+      return `<button type="button" id="s${i}-${k}" class="slot ${x ? `fill ${x.r}` : ''}" data-act="slot" data-q="${k}" data-r="${i + 1}" aria-label="${esc(q.label)} ${i + 1}周目 ${said}"${x ? ` title="${x.d}"` : ''}>${x ? `<b>${{ o: '○', x: '△', '': '済' }[x.r]}</b><small>${md(x.d)}</small>` : i + 1}</button>`;
     }).join('');
     return `<div class="row"><span class="q">${editing
       ? `<button type="button" id="mk-${k}" class="mark" data-act="mark" data-q="${k}" aria-pressed="${q.type === 'd'}">${label}</button>`
@@ -282,9 +282,8 @@
   const themeOf = (qKey) => byKey.get(qKey.slice(0, qKey.lastIndexOf('/')));
   const dateField = (val) => `<label class="field">完了した日<input type="date" name="date" value="${val}" max="${C.today()}" required></label>`;
   const resultButtons = (cur) => `<p class="field-label">結果を押すと記録します</p><div class="results">
-    <button class="res${cur === 'o' ? ' cur' : ''}" value="o"><b>○</b>できた</button>
-    <button class="res x${cur === 'x' ? ' cur' : ''}" value="x"><b>×</b>間違えた</button>
-    <button class="res${cur === '' ? ' cur' : ''}" value="n"><b>済</b>記号なし</button></div>`;
+    <button class="res${cur === 'o' ? ' cur' : ''}" value="o"><b>○</b>解けた</button>
+    <button class="res x${cur === 'x' ? ' cur' : ''}" value="x"><b>△</b>解けなかった</button></div>`;
 
   function slotDialog(key, round) {
     const t = themeOf(key);
@@ -303,7 +302,7 @@
     const save = (res) => ({ date }) => commit(() => editRec(key, (x) => { x.a[round - 1] = { d: date, r: res }; }), `${q.label} の${round}周目を記録しました`);
     openDialog(`${q.label}・${round}周目`, `${head}${dateField(cur?.d || C.today())}${resultButtons(cur?.r)}
       ${cur ? '<div class="actions"><button value="del" formnovalidate>この記録を消す</button></div>' : ''}`, {
-      o: save('o'), x: save('x'), n: save(''),
+      o: save('o'), x: save('x'),
       del: () => commit(() => editRec(key, (x) => { x.a[round - 1] = null; }), `${q.label} の${round}周目を消しました`),
     });
   }
@@ -320,7 +319,7 @@
     openDialog('まとめて記録', `<p class="sub">${esc(name(t))}</p><p>その周の記録がまだない問題だけに入ります。</p>
       <div class="grid2"><label class="field">周<select name="round">${roundOpts(first)}</select></label>
       <label class="field">区分<select name="scope">${opts(['h', 'hd', 'all'].map((s) => [s, C.SCOPES[s]]), first === 1 ? 'hd' : 'all')}</select></label></div>
-      ${dateField(C.today())}${resultButtons()}`, { o: save('o'), x: save('x'), n: save('') });
+      ${dateField(C.today())}${resultButtons()}`, { o: save('o'), x: save('x') });
   }
 
   // ---- 対象の選択（所要時間・週ペースで共用） ----
@@ -333,7 +332,7 @@
     return `<section class="panel"><h2>対象</h2>
       <div class="grid2"><label class="field">区分<select id="f-scope" data-ui="scope">${opts(Object.entries(C.SCOPES), ui.scope)}</select></label>
       <label class="field">何周目として<select id="f-round" data-ui="round">${roundOpts(ui.round)}</select></label></div>
-      ${ui.scope === 'miss' && ui.round === 1 ? '<p class="warn">「前の周で間違えた問題」は2周目以降で使えます。</p>' : ''}
+      ${ui.scope === 'miss' && ui.round === 1 ? '<p class="warn">「前の周で解けなかった問題」は2周目以降で使えます。</p>' : ''}
       <label class="check"><input type="checkbox" id="f-skip" data-ui="skip"${ui.skip ? ' checked' : ''}>${ui.round}周目が済んだ問題と理解済みの問題を除く</label>
       <label class="check"><input type="checkbox" id="f-point" data-ui="point"${ui.point ? ' checked' : ''}>Pointを読む時間も含める</label>
       <div class="grid2"><label class="field">1問当たりの時間（分）<input type="number" id="f-q" data-time="q" min="0.5" max="180" step="0.5" value="${state.time.q}"></label>
@@ -378,18 +377,18 @@
     const t = times();
     const run = (scope, round) => C.estimate(C.collect(state, all, { themes: ui.themes, scope, round, skip: ui.skip }), t);
     const r1 = run('hd', 1), r2 = run('all', 2), r3 = run('miss', 3);
-    // 2周目がまだの問題は、間違える割合を仮定して見積もる
+    // 2周目がまだの問題は、解けない割合を仮定して見積もる
     const rest = C.collect(state, all, { themes: ui.themes, scope: 'all', round: 2, skip: true }).filter((r) => r.left);
     const guess = Math.round(rest.reduce((a, r) => a + r.left, 0) * state.time.miss / 100);
     const known = new Set(r3.rows.map((r) => r.t.key));
     const th3 = known.size + Math.min(guess, rest.filter((r) => !known.has(r.t.key)).length);
     const q3 = r3.questions + guess;
-    const rows = [['1周目', '必修とダイヤのみ', r1.questions, r1.total], ['2周目', 'すべて', r2.questions, r2.total], ['3周目', '2周目で間違えた問題', q3, th3 * t.point + q3 * t.q]];
+    const rows = [['1周目', '必修とダイヤのみ', r1.questions, r1.total], ['2周目', 'すべて', r2.questions, r2.total], ['3周目', '2周目で解けなかった問題', q3, th3 * t.point + q3 * t.q]];
     return `<section class="panel"><h2>3周する場合の合計</h2><table><thead><tr><th>周</th><th>問題</th><th>時間</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><td>${r[0]}<small>${r[1]}</small></td><td>${r[2]}</td><td>${dur(r[3])}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>合計</td><td>${rows.reduce((a, r) => a + r[2], 0)}</td><td>${dur(rows.reduce((a, r) => a + r[3], 0))}</td></tr></tfoot></table>
-      <label class="field inline">2周目で間違える割合の仮定（%）<input type="number" id="f-miss" data-time="miss" min="0" max="100" step="5" value="${state.time.miss}"></label>
-      <p class="sub">2周目を記録すると、仮定の代わりに実際の × の数を使います。「区分」と「何周目」の選択は、この表には影響しません。</p></section>`;
+      <label class="field inline">2周目で解けない割合の仮定（%）<input type="number" id="f-miss" data-time="miss" min="0" max="100" step="5" value="${state.time.miss}"></label>
+      <p class="sub">2周目を記録すると、仮定の代わりに実際の △ の数を使います。「区分」と「何周目」の選択は、この表には影響しません。</p></section>`;
   }
 
   // ---- 週ペース ----
@@ -427,7 +426,7 @@
       save: (d) => {
         const { scope, round, start, end } = ui;
         const themes = rows.map((r) => r.t.key);
-        // ★と×は後から変わるので、いまの対象をそのまま控えておく
+        // ★と△は後から変わるので、いまの対象をそのまま控えておく
         const qs = scope === 'star' || scope === 'miss'
           ? themes.flatMap((k) => C.questions(state, byKey.get(k))).filter((q) => C.inScope(scope, q, C.rec(state, q.key), round)).map((q) => q.key)
           : null;
