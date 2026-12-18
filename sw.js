@@ -1,6 +1,6 @@
 // オンラインでは常に最新を取り、オフラインのときだけ控えを使う。
 const PREFIX = 'kakomon-tracker-'; // 同じドメインの他アプリの控えには触らない
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const FILES = ['./', 'css/style.css', 'data/books.js', 'js/xlsx.js', 'js/core.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

@@ -116,7 +116,7 @@
     const { page, id } = route();
     const link = (href, label, on, cls = '') => `<a href="${href}" class="${cls}"${on ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
     const current = books.find((b) => b.id === id) || books[0];
-    $('#nav').innerHTML = `<p class="brand">過去問<br>しんちょく帳</p>
+    $('#nav').innerHTML = `<p class="brand">公務員<br>試験対策</p>
       ${link('#/', 'ホーム', page === 'home')}
       <p class="nav-label">参考書</p>
       ${books.map((b) => link(bookUrl(b), shortName(b), page === 'book' && current === b, 'wide')).join('')}
